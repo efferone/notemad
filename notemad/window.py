@@ -848,6 +848,7 @@ class NotemadWindow(Adw.ApplicationWindow):
     def _restore_tabs(self, state: SessionState) -> list[tuple[Tab, float]]:
         pending_scroll = []
         highest_number = 0
+        active_tab = None
 
         for tab_state in state.tabs:
             restored = self._content_for(tab_state)
@@ -875,7 +876,7 @@ class NotemadWindow(Adw.ApplicationWindow):
                 select=tab_state.id in state.active_tabs,
             )
             if tab_state.id == state.active_tab:
-                self._focused_pane = pane.index
+                active_tab = tab
 
             if tab_state.scroll_offset > 0:
                 pending_scroll.append((tab, tab_state.scroll_offset))
@@ -887,6 +888,11 @@ class NotemadWindow(Adw.ApplicationWindow):
         # Carry on numbering where the restored session left off rather than
         # handing the user a second "Note 1".
         self._next_note_number = highest_number + 1
+
+        # Every tab brought to the front of its pane takes the focus with it, so
+        # this has to wait until the last of them is in.
+        if active_tab is not None:
+            self._select(active_tab)
 
         if self.tabs and self.tab_view.get_selected_page() is None:
             self.tab_view.set_selected_page(self.tab_view.get_nth_page(0))

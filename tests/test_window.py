@@ -136,3 +136,18 @@ def test_a_chosen_language_comes_back_out_of_the_archive(xdg_home, tmp_path):
     result = next(result for result in results if result.id == closed.id)
     window.open_search_result(result, 0, "needle")
     assert label() == "YAML"
+
+
+def test_the_pane_that_was_active_is_active_again(xdg_home):
+    Adw.init()
+    window = NotemadWindow()
+    left = window.new_scratch_tab()
+    window.set_split(True)
+    right = window.active_tab()
+
+    for active in (left, right):
+        window._select(active)
+        window.save_session()
+        reopened = NotemadWindow()
+        reopened.restore(session.load())
+        assert reopened.active_tab().id == active.id
