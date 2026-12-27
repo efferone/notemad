@@ -38,9 +38,8 @@ document lives.
 
 Seventeen things were found. Three were serious, four were worth fixing
 promptly, and the rest ranged from minor to worth writing down and leaving
-alone. Everything that could be fixed has been. The one item that cannot be
-fixed yet is the package checksum, which needs the repository to be public
-first, and it is listed at the bottom so it does not get forgotten.
+alone. Everything that could be fixed has been. Three more have turned up since
+and are included below as numbers 18 to 20.
 
 The pattern behind nearly all of it was the same. Notemad reads its own files
 back at startup, and it was careful about checking the *shape* of what it found
@@ -66,7 +65,7 @@ can be tested without a screen.
 | 4 | Medium | saving files | Saving a symlink destroyed the link and never touched the real file | Fixed |
 | 5 | Medium | startup | A silly window size in the session file stopped the app opening at all | Fixed |
 | 6 | Medium | session and archive files | "Not a number" and "Infinity" were accepted as numbers | Fixed |
-| 7 | Medium | PKGBUILD | The package does not check that the download is genuine | Cannot fix yet |
+| 7 | Medium | PKGBUILD | The package did not check that the download was genuine | Fixed later |
 | 8 | Low | fonts | A font name could smuggle in extra styling rules | Fixed |
 | 9 | Low | searching | Search results could point at the wrong characters | Fixed |
 | 10 | Low | saving files | A power cut could still lose the most recent save | Fixed |
@@ -77,9 +76,13 @@ can be tested without a screen.
 | 15 | Info | find bar | A complicated search expression can hang the window | Not changed |
 | 16 | Info | desktop integration | Other programs you run can control Notemad | Not changed |
 | 17 | Info | session backups | A second failed start overwrote the first rescue copy | Fixed |
+| 18 | Medium | saving notes | A note that could not be saved said nothing | Fixed |
+| 19 | Medium | opening files | A file name that is not valid UTF-8 stopped the app opening | Fixed later |
+| 20 | Low | messages | A name containing an ampersand made a message come up blank | Fixed later |
 
-One more problem was found while making these fixes and is included below as
-number 18.
+Number 18 was found while making these fixes. Numbers 19 and 20 were found in
+December 2026, while syntax highlighting was being added, and are fixed in
+0.2.0. Both were in every release before that.
 
 ## The serious ones, explained
 
@@ -169,6 +172,13 @@ session file made the pane divider position meaningless, and one in the archive
 index crashed the recovery window as soon as you opened it. Both are now
 rejected the same way any other nonsense value is.
 
+**7. The Arch package did not verify its download.** At the time of the review the
+`PKGBUILD` had `sha256sums=('SKIP')`, which accepts whatever is downloaded without
+checking it is the genuine file. Anyone able to interfere with the download could
+have put their own code on a user's machine. There was no public release to take a
+checksum of yet. Every published `PKGBUILD` since 0.1.0 has carried the checksum of
+its release tarball.
+
 **8. A font name could smuggle in styling rules.** The editor font is applied by
 building a small stylesheet with the font's name in it. Quotes were stripped out
 of the name so it could not break out, but a line break does the same job, and a
@@ -252,15 +262,23 @@ was not being saved, which for an app whose entire promise is that it saves
 without being asked is about the worst thing it could do quietly. It now says
 so, on screen, straight away.
 
-## What was deliberately left alone
+**19. A file name could stop the app opening.** On Linux a file name is a string of
+bytes and does not have to be valid UTF-8, and names from old Latin-1 systems often
+are not. The graphics toolkit refuses to display text like that and raises an error.
+Opening such a file put it in the session before the error, so every start after
+that failed with no window, and quitting saved the session without the tabs that
+came after it. The notes themselves stayed on disk. This is number 5 again with a
+name in place of a number. Characters that cannot be shown are now replaced on
+screen, the real name is still used for reading and saving, and a session that
+already has one in it opens again.
 
-**7. The Arch package does not verify its download.** The `PKGBUILD` has
-`sha256sums=('SKIP')`, which means it accepts whatever it downloads without
-checking that it is the genuine file. This cannot be fixed yet because the
-repository is private and there is no release to take a checksum of. **Before
-this project is made public and packaged, run `updpkgsums` to fill in the real
-checksum.** Shipping it as it stands would mean anyone who could interfere with
-the download could put their own code on a user's machine.
+**20. A message could come up blank.** The small messages at the bottom of the
+window read their text as markup, so a name with an ampersand in it showed nothing
+at all, and one written like a tag lost part of itself. The one that matters is the
+warning from number 18: a failed save of a note called "R&D" would have shown an
+empty message. Names are now shown exactly as they are.
+
+## What was deliberately left alone
 
 **15. A complicated find expression can hang the window.** The find bar's
 regular expression mode can be given an expression that takes effectively
@@ -320,8 +338,8 @@ that can read your files can read them. The libraries the app depends on are
 current and have no known vulnerabilities. The
 XML files that define the colour themes carry
 none of the declarations that make XML parsing dangerous. Text going into the
-parts of the interface that understand formatting is escaped properly, which
-was already being done correctly before this review.
+lists of notes, which understand formatting, was already being escaped properly
+before this review. The messages were not, which is number 20.
 
 ## If you find something
 
