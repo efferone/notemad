@@ -156,6 +156,18 @@ Search runs across every note at once, open and closed, reporting the line each
 hit is on. What gets searched is what is on screen, so a file with unsaved
 changes is matched through its draft not through the copy on disk.
 
+Code is highlighted. The language comes from the file name, or from the title for
+a note, so renaming a note to `backup.sh` is enough. Failing that, a first line
+that is a shebang, `<?xml` or `<!DOCTYPE html` will do it. Anything else is left
+as plain text, because guessing from the rest of the text gets ordinary notes
+wrong: "import the photos from the camera" came back as Dart.
+
+The language is named at the right of the status bar. Click it, or use Language in
+the menu, to pick another one or turn highlighting off with Plain Text. A language
+you pick is remembered, including after the note has been closed and recovered.
+Automatic goes back to guessing. The list is whatever your version of
+GtkSourceView knows, which is about 160 of them.
+
 Only one copy runs against a set of notes at a time. A second instance of the app
 won't start to prevent two copies writing over each other. It will name the process
 holding the lock.
@@ -187,7 +199,7 @@ chosen in the preferences or switched with the button in the header.
 | Preferences | Ctrl+, |
 | Quit | Ctrl+Q |
 
-All of it is in the menu behind the button at the right of the header.
+All of it is in the menu behind the button at the left of the header.
 
 
 ## Where everything lives
