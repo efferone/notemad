@@ -6,8 +6,9 @@ import os
 import gi
 
 gi.require_version("Adw", "1")
+gi.require_version("Gtk", "4.0")
 
-from gi.repository import Adw
+from gi.repository import Adw, Gtk
 
 from notemad.storage import archive, notes, paths, search, session
 from notemad.ui.archive import _EntryRow, _origin_of
@@ -151,3 +152,22 @@ def test_the_pane_that_was_active_is_active_again(xdg_home):
         reopened = NotemadWindow()
         reopened.restore(session.load())
         assert reopened.active_tab().id == active.id
+
+
+def labels_in(widget):
+    if isinstance(widget, Gtk.Label):
+        yield widget.get_text()
+    child = widget.get_first_child()
+    while child is not None:
+        yield from labels_in(child)
+        child = child.get_next_sibling()
+
+
+def test_a_message_shows_a_name_exactly_as_it_is(xdg_home):
+    Adw.init()
+    for name in ("R&D", "<b>bold</b>", "caf\udce9"):
+        window = NotemadWindow()
+        window._on_save_failed(name)
+        shown = name.replace("\udce9", "\ufffd")
+        expected = f"Could not save {shown}. Check the disk has room"
+        assert expected in list(labels_in(window.toasts))

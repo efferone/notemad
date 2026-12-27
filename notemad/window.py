@@ -503,7 +503,10 @@ class NotemadWindow(Adw.ApplicationWindow):
         return self._divider
 
     def toast(self, message: str) -> None:
-        self.toasts.add_toast(Adw.Toast(title=paths.displayable(message)))
+        # A toast reads its title as markup unless told otherwise, and shows
+        # nothing at all for a name with an ampersand in it.
+        toast = Adw.Toast(title=paths.displayable(message), use_markup=False)
+        self.toasts.add_toast(toast)
 
     def open_file_dialog(self) -> None:
         dialog = Gtk.FileDialog(title="Open File")
