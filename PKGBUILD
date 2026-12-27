@@ -1,7 +1,7 @@
 # Maintainer: efferone <efferone@proton.me>
 
 pkgname=notemad
-pkgver=0.1.1
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="A tabbed note editor for Linux that never asks you to save"
 arch=('any')
@@ -14,7 +14,7 @@ checkdepends=('python-pytest' 'python-hypothesis' 'xorg-server-xvfb')
 # The release asset, not the forge-generated archive: those are rebuilt on
 # demand, are not byte-stable, and use a notemad-v0.1.0/ prefix.
 source=("$url/-/releases/v$pkgver/downloads/$pkgname-$pkgver.tar.gz")
-sha256sums=('fc0792a8c4b6fad7fb88ab5aba7d7edf243529467e172cdfbc9a6ef8f2be16a6')
+sha256sums=('7a6012a38cae58a5b3b3ac91d44151f91f13122d17b8df0e7a519f9add33839f')
 
 build() {
   cd "$pkgname-$pkgver"
