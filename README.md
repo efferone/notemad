@@ -80,7 +80,7 @@ makepkg -si
 
 That puts the command, the desktop entry and the icon all where they belong,
 and `sudo pacman -R notemad` takes the lot back out again. It builds from the
-0.1.0 release tarball rather than from your clone, so local edits are not what
+0.1.1 release tarball rather than from your clone, so local edits are not what
 gets installed. It will go on the AUR once registration reopens, which is shut
 at the moment while Arch deal with a wave of malicious packages.
 
