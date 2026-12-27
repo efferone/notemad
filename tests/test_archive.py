@@ -40,6 +40,18 @@ def test_archiving_a_draft_keeps_the_path_it_came_from(xdg_home):
     assert archive.read(note_id) == "changes never saved"
 
 
+def test_a_tab_archived_twice_does_not_overwrite_itself(xdg_home):
+    """Saving a note to a file archives the note, and the tab keeps its id."""
+    note_id = store("the note")
+    archive.archive_note(note_id, "Plan")
+
+    notes.write_draft(note_id, "later edits to the file")
+    assert archive.archive_draft(note_id, "plan.txt", "/tmp/plan.txt")
+
+    kept = {entry.title: archive.read(entry.id) for entry in archive.entries()}
+    assert kept == {"Plan": "the note", "plan.txt": "later edits to the file"}
+
+
 def test_nothing_is_archived_when_there_is_nothing_to_keep(xdg_home):
     """An empty note is removed rather than kept, and a missing one is a no-op."""
     empty = store("")

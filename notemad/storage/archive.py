@@ -14,7 +14,7 @@ import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from . import paths
+from . import notes, paths
 from .atomic import atomic_write_text
 from .session import KIND_FILE, KIND_SCRATCH, VALID_KINDS
 
@@ -210,6 +210,11 @@ def _store(source: Path, entry: ArchiveEntry) -> bool:
     if empty:
         _discard(source)
         return False
+
+    # A note saved to a file is archived while its tab carries on under the same
+    # id, so closing that tab later must not land on top of it.
+    if entry_path(entry.id).exists():
+        entry = replace(entry, id=notes.new_id())
 
     paths.ensure_dir(paths.archive_dir())
     if not _move(source, entry_path(entry.id)):
