@@ -273,11 +273,11 @@ def _tab_from_dict(data: object) -> TabState | None:
         external_mtime=_as_float_or_none(data.get("external_mtime")),
         pane=_as_pane(data.get("pane")),
         last_viewed=max(_as_float(data.get("last_viewed"), 0.0), 0.0),
-        language=_as_language(data.get("language")),
+        language=as_language(data.get("language")),
     )
 
 
-def _as_language(value: object) -> str | None:
+def as_language(value: object) -> str | None:
     """A language id, whether or not this GtkSourceView has heard of it."""
     # Half a surrogate pair is valid JSON and makes GTK raise when it is looked
     # up, which would take the rest of the session down with it.

@@ -129,9 +129,11 @@ class Tab:
         return tab
 
     @classmethod
-    def new_recovered(cls, title: str, text: str) -> "Tab":
+    def new_recovered(
+        cls, title: str, text: str, chosen_language: str | None = None
+    ) -> "Tab":
         """A new note holding what an archived one held."""
-        tab = cls(notes.new_id(), kind=KIND_SCRATCH, title=title)
+        tab = cls(notes.new_id(), title=title, chosen_language=chosen_language)
         tab.text = text
         # Setting text is not an edit, so the note has to be written explicitly
         # or nothing would put it on disk until the user typed in it.
@@ -246,7 +248,7 @@ class Tab:
         if was_scratch:
             # Archived under the name it had while it was a note, since that is
             # what it would be recognised by in the recovery list.
-            archive.archive_note(self.id, previous_title)
+            archive.archive_note(self.id, previous_title, language=self.chosen_language)
 
         self.refresh_language()
 

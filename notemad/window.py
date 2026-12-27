@@ -598,7 +598,11 @@ class NotemadWindow(Adw.ApplicationWindow):
             if text is None:
                 self.toast("That note is not there any more")
                 return None
-            tab = Tab.new_recovered(result.title or self._next_title(), text)
+            tab = Tab.new_recovered(
+                result.title or self._next_title(),
+                text,
+                archive.language_of(result.id),
+            )
             self._add_tab(tab, self.pane)
             return tab
 
@@ -656,7 +660,7 @@ class NotemadWindow(Adw.ApplicationWindow):
         was stored under can still belong to an open tab: saving a scratch note
         to a file archives the note while its tab carries on as the file.
         """
-        tab = Tab.new_recovered(entry.title or self._next_title(), text)
+        tab = Tab.new_recovered(entry.title or self._next_title(), text, entry.language)
         self._add_tab(tab, self.pane)
         self.toast(f"Recovered {tab.title}")
 
@@ -1328,9 +1332,13 @@ class NotemadWindow(Adw.ApplicationWindow):
         tab that knew about it is gone.
         """
         if tab.kind == KIND_SCRATCH:
-            archive.archive_note(tab.id, tab.title, tab.last_viewed)
+            archive.archive_note(
+                tab.id, tab.title, tab.last_viewed, tab.chosen_language
+            )
         elif tab.has_draft and tab.path is not None:
-            archive.archive_draft(tab.id, tab.title, tab.path, tab.last_viewed)
+            archive.archive_draft(
+                tab.id, tab.title, tab.path, tab.last_viewed, tab.chosen_language
+            )
 
         self.update_archive_usage()
 

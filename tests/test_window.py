@@ -9,7 +9,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw
 
-from notemad.storage import archive, notes, paths, session
+from notemad.storage import archive, notes, paths, search, session
 from notemad.ui.archive import _EntryRow, _origin_of
 from notemad.window import NotemadWindow
 
@@ -102,3 +102,37 @@ def test_a_language_picked_from_the_list_is_there_after_a_restart(xdg_home):
 
     pick(reopened, "klingon")
     assert session.load().tabs[0].language is None
+
+
+def test_a_chosen_language_comes_back_out_of_the_archive(xdg_home, tmp_path):
+    Adw.init()
+    window = NotemadWindow()
+    label = window.status_bar.language_button.get_label
+    path = tmp_path / "report.py"
+    path.write_text("needle = 1\n", encoding="utf-8")
+
+    def close_with(tab, query):
+        if query is not None:
+            pick(window, query)
+        tab.buffer.set_text("needle = 2\n")
+        window.close_active_tab()
+
+    close_with(window.new_scratch_tab(), "yaml")
+    window.open_path(path)
+    close_with(window.active_tab(), "plain")
+    window.open_path(path)
+    close_with(window.active_tab(), None)
+
+    # Newest first. The last was never chosen, so its name decides again.
+    recovered = []
+    for entry in archive.entries():
+        window.recover_note(entry, archive.read(entry.id))
+        recovered.append(label())
+    assert recovered == ["Python", "Plain Text", "YAML"]
+
+    # Opened from a search it is the same note, so it is the same language.
+    closed = next(entry for entry in archive.entries() if entry.language == "yaml")
+    results = search.search("needle", include_archive=True)
+    result = next(result for result in results if result.id == closed.id)
+    window.open_search_result(result, 0, "needle")
+    assert label() == "YAML"

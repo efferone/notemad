@@ -128,18 +128,20 @@ def test_an_index_that_is_not_json_at_all_costs_titles_rather_than_notes(xdg_hom
 
 
 def test_a_bad_entry_does_not_take_the_others_with_it(xdg_home):
-    """Unreadable entries are dropped, and a key from an older version ignored."""
+    """Unreadable entries are dropped, and a damaged language costs only itself."""
     good = store("keep me")
     archive.archive_note(good, "Keeper")
 
     def spoil(data):
         data["entries"].insert(0, {"title": "no id at all"})
         data["entries"].append("not even an object")
-        data["entries"][1]["language"] = "python"
+        data["entries"][1]["language"] = "\ud800"
+        data["entries"][1]["from-another-version"] = True
 
     damage_index(spoil)
 
-    assert [entry.title for entry in archive.entries()] == ["Keeper"]
+    kept = archive.entries()
+    assert [(entry.title, entry.language) for entry in kept] == [("Keeper", None)]
 
 
 def test_a_time_that_is_not_a_number_reads_as_no_time_at_all(xdg_home):

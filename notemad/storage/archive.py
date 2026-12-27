@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import notes, paths
 from .atomic import atomic_write_text
-from .session import KIND_FILE, KIND_SCRATCH, VALID_KINDS
+from .session import KIND_FILE, KIND_SCRATCH, VALID_KINDS, as_language
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,8 @@ class ArchiveEntry:
     # Notemad kept track, where the only date there has ever been is the one it
     # was closed on.
     last_viewed: float = 0.0
+    # Only a language picked by hand, as in the session.
+    language: str | None = None
     # Measured from the file rather than stored, so it cannot go stale.
     size: int = 0
 
@@ -49,7 +51,12 @@ class Usage:
     count: int = 0
 
 
-def archive_note(note_id: str, title: str, last_viewed: float = 0.0) -> bool:
+def archive_note(
+    note_id: str,
+    title: str,
+    last_viewed: float = 0.0,
+    language: str | None = None,
+) -> bool:
     """Move a closed scratch note into the archive.
 
     Returns whether anything was kept. An empty note is removed rather than
@@ -62,6 +69,7 @@ def archive_note(note_id: str, title: str, last_viewed: float = 0.0) -> bool:
         archived_at=time.time(),
         kind=KIND_SCRATCH,
         last_viewed=last_viewed,
+        language=language,
     )
     return _store(paths.notes_dir() / f"{note_id}.txt", entry)
 
@@ -71,6 +79,7 @@ def archive_draft(
     title: str,
     path: str,
     last_viewed: float = 0.0,
+    language: str | None = None,
 ) -> bool:
     """Move the unsaved changes of a closed file tab into the archive.
 
@@ -85,6 +94,7 @@ def archive_draft(
         kind=KIND_FILE,
         path=path,
         last_viewed=last_viewed,
+        language=language,
     )
     return _store(paths.drafts_dir() / f"{note_id}.txt", entry)
 
@@ -101,6 +111,11 @@ def read(note_id: str) -> str | None:
     except (OSError, UnicodeDecodeError) as exc:
         logger.warning("could not read archived note %s: %s", note_id, exc)
         return None
+
+
+def language_of(note_id: str) -> str | None:
+    entry = _load_index().get(note_id)
+    return entry.language if entry is not None else None
 
 
 def entries() -> list[ArchiveEntry]:
@@ -340,6 +355,7 @@ def _entry_from_dict(data: object) -> ArchiveEntry | None:
         kind=kind,
         path=path if isinstance(path, str) else None,
         last_viewed=_as_time(data.get("last_viewed")),
+        language=as_language(data.get("language")),
     )
 
 
