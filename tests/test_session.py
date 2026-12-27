@@ -27,6 +27,7 @@ def test_round_trip(tmp_path):
                 title="notes.txt",
                 has_draft=True,
                 external_mtime=1234.5,
+                language="python3",
             ),
         ],
         active_tabs=["second", None],
@@ -177,6 +178,24 @@ def test_wrong_field_types_fall_back_to_defaults(tmp_path):
     assert tab.scroll_offset == 0.0
     assert tab.has_draft is False
     assert tab.external_mtime is None
+
+
+def test_a_language_that_is_not_an_id_costs_the_choice_and_not_the_tab(tmp_path):
+    path = tmp_path / "session.json"
+    # GTK raises on half a surrogate pair, which JSON is happy to carry.
+    damaged = ["\ud800", "nul\0byte", "two words", "", 7, True, ["python3"], None]
+    tabs = [
+        {"id": f"tab-{index}", "kind": "scratch", "language": value}
+        for index, value in enumerate(damaged)
+    ]
+    tabs.append({"id": "from-before-languages", "kind": "scratch"})
+    # Not known to any GtkSourceView, which is not for the loader to judge.
+    tabs.append({"id": "unheard-of", "kind": "scratch", "language": "klingon"})
+    write_session_file(path, {"version": 1, "tabs": tabs})
+
+    loaded = [tab.language for tab in session.load(path).tabs]
+
+    assert loaded == [None] * (len(damaged) + 1) + ["klingon"]
 
 
 def test_negative_cursor_offset_is_clamped(tmp_path):

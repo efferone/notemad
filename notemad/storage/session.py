@@ -4,6 +4,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -36,6 +37,8 @@ PANE_COUNT = 2
 MIN_SPLIT = 0.15
 MAX_SPLIT = 0.85
 
+LANGUAGE_ID = re.compile(r"[A-Za-z0-9_.+-]+")
+
 
 @dataclass
 class WindowState:
@@ -65,6 +68,9 @@ class TabState:
     # When this tab was last brought to the front, which is the only record of
     # a note having been looked at rather than merely kept open.
     last_viewed: float = 0.0
+    # Only a language picked by hand. None while it is being guessed, so that a
+    # better guess later is not held back by an old one.
+    language: str | None = None
 
 
 @dataclass
@@ -267,7 +273,17 @@ def _tab_from_dict(data: object) -> TabState | None:
         external_mtime=_as_float_or_none(data.get("external_mtime")),
         pane=_as_pane(data.get("pane")),
         last_viewed=max(_as_float(data.get("last_viewed"), 0.0), 0.0),
+        language=_as_language(data.get("language")),
     )
+
+
+def _as_language(value: object) -> str | None:
+    """A language id, whether or not this GtkSourceView has heard of it."""
+    # Half a surrogate pair is valid JSON and makes GTK raise when it is looked
+    # up, which would take the rest of the session down with it.
+    if not isinstance(value, str) or not LANGUAGE_ID.fullmatch(value):
+        return None
+    return value
 
 
 def _as_pane(value: object) -> int:

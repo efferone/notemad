@@ -47,6 +47,8 @@ unsafe_ids = st.sampled_from(
     ]
 )
 
+languages = st.sampled_from(["python3", "c-sharp", "plain", "\ud800", "a\x00b", ""])
+
 
 @st.composite
 def tab_dicts(draw):
@@ -64,6 +66,7 @@ def tab_dicts(draw):
         "external_mtime": draw(st.floats(allow_nan=True, allow_infinity=True) | junk),
         "pane": draw(st.integers(min_value=-5, max_value=5) | junk),
         "last_viewed": draw(st.floats(allow_nan=True, allow_infinity=True) | junk),
+        "language": draw(languages | junk),
     }
 
 
@@ -123,6 +126,9 @@ def assert_invariants(state: session.SessionState) -> None:
         assert isinstance(tab.scroll_offset, float)
         assert tab.scroll_offset == tab.scroll_offset  # not NaN
         assert tab.last_viewed >= 0.0
+        if tab.language is not None:
+            assert tab.language and tab.language.isascii()
+            assert tab.language.isprintable()
         if tab.kind == session.KIND_FILE:
             assert tab.path, "a file tab with no path is unusable"
         else:
