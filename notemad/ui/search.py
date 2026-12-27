@@ -10,7 +10,7 @@ gi.require_version("GtkSource", "5")
 
 from gi.repository import Adw, Gdk, GLib, Gtk, GtkSource
 
-from ..storage import search
+from ..storage import paths, search
 from ..storage.search import Result
 
 DIALOG_WIDTH = 900
@@ -279,7 +279,7 @@ class _ResultRow(Adw.ActionRow):
         elif result.path is not None:
             self.add_suffix(_tag("File"))
             # Two files can share a name, and only the path tells them apart.
-            self.set_tooltip_text(result.path)
+            self.set_tooltip_text(paths.displayable(result.path))
 
         count = Gtk.Label(label=str(len(result.matches)))
         count.add_css_class("dim-label")

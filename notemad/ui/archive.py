@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 from ..sizes import human_size
-from ..storage import archive
+from ..storage import archive, paths
 from ..storage.archive import ArchiveEntry
 from ..storage.session import KIND_FILE
 
@@ -618,7 +618,9 @@ def _origin_of(entry: ArchiveEntry) -> str:
     """The line above the preview saying what this was before it was closed."""
     when = _when(entry.archived_at)
     if entry.kind == KIND_FILE and entry.path:
-        return f"Unsaved changes to {entry.path}, closed {when.lower()}"
+        return (
+            f"Unsaved changes to {paths.displayable(entry.path)}, closed {when.lower()}"
+        )
     return f"Closed {when.lower()}"
 
 

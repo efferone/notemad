@@ -1,12 +1,16 @@
 """XDG data, state and config directory resolution for Notemad."""
 
 import os
+import re
 from pathlib import Path
 
 APP_NAME = "notemad"
 
 # Notes can contain anything, so nothing we create is readable by other users.
 DIR_MODE = 0o700
+
+# How Python carries the bytes of a file name that is not valid UTF-8.
+SURROGATES = re.compile("[\ud800-\udfff]")
 
 
 def _base_dir(env_var: str, fallback: Path) -> Path:
@@ -63,6 +67,19 @@ def ensure_dir(path: Path) -> Path:
     if path.parent.name == APP_NAME:
         path.parent.chmod(DIR_MODE)
     return path
+
+
+def displayable(name: str) -> str:
+    """A file name as it can be shown, since GTK raises on one it cannot encode."""
+    return SURROGATES.sub("\N{REPLACEMENT CHARACTER}", name)
+
+
+def can_be_opened(path: str) -> bool:
+    """Whether a stored path could name a file at all, there or not."""
+    try:
+        return b"\0" not in os.fsencode(path)
+    except UnicodeEncodeError:
+        return False
 
 
 def is_safe_id(value: str) -> bool:

@@ -1,0 +1,68 @@
+"""The whole window, for what only goes wrong once GTK is handed the result."""
+
+import json
+import os
+
+import gi
+
+gi.require_version("Adw", "1")
+
+from gi.repository import Adw
+
+from notemad.storage import archive, notes, paths, session
+from notemad.ui.archive import _EntryRow, _origin_of
+from notemad.window import NotemadWindow
+
+
+def titles_in(window):
+    return [tab.title for tab in window.tabs.values()]
+
+
+def test_a_file_name_that_is_not_utf8_opens_saves_and_comes_back(xdg_home, tmp_path):
+    Adw.init()
+    path = tmp_path / os.fsdecode(b"caf\xe9.txt")
+    path.write_text("before\n", encoding="utf-8")
+
+    window = NotemadWindow()
+    window.new_scratch_tab()
+    window.open_path(path)
+    window.new_scratch_tab()
+    window.save_session()
+
+    reopened = NotemadWindow()
+    reopened.restore(session.load())
+    assert titles_in(reopened) == ["Note 1", "caf\ufffd.txt", "Note 2"]
+
+    tab = reopened._tab_for_path(path)
+    tab.buffer.set_text("after\n")
+    reopened._write(tab, path)
+    assert path.read_text(encoding="utf-8") == "after\n"
+
+    tab.buffer.set_text("never saved\n")
+    tab.flush()
+    reopened._archive(tab)
+    entry = archive.entries()[0]
+    assert _EntryRow(entry).get_title() == "caf\ufffd.txt"
+    assert "caf\ufffd.txt" in _origin_of(entry)
+
+
+def test_a_session_already_holding_such_a_name_opens(xdg_home, tmp_path):
+    """Which is what 0.1.1 left behind, along with every tab after it."""
+    Adw.init()
+    good = tmp_path / os.fsdecode(b"caf\xe9.txt")
+    good.write_text("text", encoding="utf-8")
+    entries = [
+        {"id": "a", "kind": "file", "path": str(good), "title": good.name},
+        # Not something any file could be called, so there is no tab to bring back.
+        {"id": "b", "kind": "file", "path": "/tmp/\ud800", "title": "\ud800"},
+        {"id": "c", "kind": "file", "path": "/tmp/nul\0", "title": "nul"},
+        {"id": "d", "kind": "scratch", "title": "\ud800"},
+    ]
+    paths.ensure_dir(paths.state_home())
+    paths.session_file().write_text(json.dumps({"version": 1, "tabs": entries}))
+    notes.write_note("d", "")
+
+    window = NotemadWindow()
+    window.restore(session.load())
+
+    assert titles_in(window) == ["caf\ufffd.txt", "\ufffd"]

@@ -14,7 +14,7 @@ gi.require_version("GtkSource", "5")
 from gi.repository import Adw, GLib, Gtk, GtkSource
 
 from . import languages, theme
-from .storage import archive, notes
+from .storage import archive, notes, paths
 from .storage.session import KIND_FILE, KIND_SCRATCH, TabState
 
 logger = logging.getLogger(__name__)
@@ -122,7 +122,8 @@ class Tab:
 
     @classmethod
     def new_file(cls, path: Path, text: str) -> "Tab":
-        tab = cls(notes.new_id(), kind=KIND_FILE, path=str(path), title=path.name)
+        title = paths.displayable(path.name)
+        tab = cls(notes.new_id(), kind=KIND_FILE, path=str(path), title=title)
         tab.text = text
         tab.external_mtime = notes.file_mtime(path)
         return tab
@@ -231,7 +232,7 @@ class Tab:
         previous_title = self.title
         self.kind = KIND_FILE
         self.path = str(path)
-        self.title = path.name
+        self.title = paths.displayable(path.name)
         self.external_mtime = notes.file_mtime(path)
         self.modified = False
         self._unsaved = False

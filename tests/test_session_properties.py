@@ -9,6 +9,7 @@ whatever it was fed, and that a second pass changes nothing further.
 
 import json
 import math
+import os
 import tempfile
 from pathlib import Path
 
@@ -53,7 +54,9 @@ unsafe_ids = st.sampled_from(
 # Python's json reads and writes NaN and Infinity, and floats() alone hardly ever
 # comes up with them.
 numbers = st.floats() | st.sampled_from([math.nan, math.inf, -math.inf])
-paths = st.sampled_from(["/tmp/notes.txt", "/etc/hosts"])
+paths = st.sampled_from(["/tmp/notes.txt", "/etc/hosts", "/tmp/caf\udce9.txt"])
+impossible_paths = st.sampled_from(["/tmp/\ud800.txt", "/tmp/nul\x00.txt"])
+titles = st.text(max_size=30) | st.sampled_from(["caf\udce9.txt", "\ud800"])
 panes = st.integers(min_value=0, max_value=session.PANE_COUNT - 1)
 languages = st.sampled_from(["python3", "c-sharp", "plain", "\ud800", "a\x00b", ""])
 
@@ -75,8 +78,8 @@ def tab_dicts(draw):
     return {
         "id": draw(mostly(ids, unsafe_ids | junk)),
         "kind": draw(mostly(st.sampled_from(session.VALID_KINDS), junk)),
-        "path": draw(mostly(paths, st.text(max_size=30) | junk)),
-        "title": draw(st.text(max_size=30) | junk),
+        "path": draw(mostly(paths, impossible_paths | st.text(max_size=30) | junk)),
+        "title": draw(mostly(titles, junk)),
         "cursor_offset": draw(st.integers(min_value=-1000, max_value=10000) | junk),
         "scroll_offset": draw(mostly(numbers, junk)),
         "has_draft": draw(st.booleans() | junk),
@@ -140,7 +143,9 @@ def assert_invariants(state: session.SessionState) -> None:
         assert isinstance(tab.id, str) and tab.id
         assert tab.kind in session.VALID_KINDS
         assert 0 <= tab.pane < session.PANE_COUNT
+        # GTK raises on a title that cannot be encoded, and no window opens.
         assert isinstance(tab.title, str)
+        tab.title.encode()
         assert isinstance(tab.cursor_offset, int) and tab.cursor_offset >= 0
         assert math.isfinite(tab.scroll_offset)
         assert math.isfinite(tab.last_viewed) and tab.last_viewed >= 0.0
@@ -149,6 +154,7 @@ def assert_invariants(state: session.SessionState) -> None:
             assert tab.language.isprintable()
         if tab.kind == session.KIND_FILE:
             assert tab.path, "a file tab with no path is unusable"
+            assert b"\0" not in os.fsencode(tab.path)
         else:
             assert tab.path is None, "a scratch note must not carry a path"
         if tab.external_mtime is not None:

@@ -335,7 +335,7 @@ def _entry_from_dict(data: object) -> ArchiveEntry | None:
 
     return ArchiveEntry(
         id=note_id,
-        title=title if isinstance(title, str) else "",
+        title=paths.displayable(title) if isinstance(title, str) else "",
         archived_at=_as_time(data.get("archived_at")),
         kind=kind,
         path=path if isinstance(path, str) else None,

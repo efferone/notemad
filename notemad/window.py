@@ -14,7 +14,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from . import config, theme
 from .sizes import human_size
-from .storage import archive, notes, search, session
+from .storage import archive, notes, paths, search, session
 from .storage.archive import ArchiveEntry
 from .storage.search import Result
 from .storage.session import (
@@ -475,7 +475,7 @@ class NotemadWindow(Adw.ApplicationWindow):
         return self._divider
 
     def toast(self, message: str) -> None:
-        self.toasts.add_toast(Adw.Toast(title=message))
+        self.toasts.add_toast(Adw.Toast(title=paths.displayable(message)))
 
     def open_file_dialog(self) -> None:
         dialog = Gtk.FileDialog(title="Open File")
@@ -508,9 +508,9 @@ class NotemadWindow(Adw.ApplicationWindow):
     def _confirm_large_open(self, path: Path, size: int) -> None:
         dialog = Adw.AlertDialog(
             heading="This is a large file",
-            body=f"{path.name} is {human_size(size)}. Notemad will read all of "
-            "it before the window responds again, and will hold it in memory "
-            "while it is open.",
+            body=f"{paths.displayable(path.name)} is {human_size(size)}. Notemad "
+            "will read all of it before the window responds again, and will hold "
+            "it in memory while it is open.",
         )
         dialog.add_response("cancel", "Cancel")
         dialog.add_response("open", "Open Anyway")
@@ -1054,7 +1054,7 @@ class NotemadWindow(Adw.ApplicationWindow):
         page.set_title(tab.display_title())
         # The tab strip only has room for a file name, so the full path lives in
         # the tooltip.
-        page.set_tooltip(tab.path or "")
+        page.set_tooltip(paths.displayable(tab.path or ""))
 
     def _select(self, tab: Tab) -> None:
         page = self._page_for(tab)
@@ -1118,7 +1118,8 @@ class NotemadWindow(Adw.ApplicationWindow):
 
         dialog = Adw.AlertDialog(
             heading="File changed on disk",
-            body=f"{tab.path} has been modified since Notemad last read it.",
+            body=f"{paths.displayable(tab.path)} has been modified since Notemad "
+            "last read it.",
         )
         dialog.add_response("keep", "Keep My Version")
         dialog.add_response("reload", "Reload From Disk")

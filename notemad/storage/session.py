@@ -257,7 +257,7 @@ def _tab_from_dict(data: object) -> TabState | None:
         return None
 
     path = _as_str_or_none(data.get("path"))
-    if kind == KIND_FILE and not path:
+    if kind == KIND_FILE and not (path and paths.can_be_opened(path)):
         return None
 
     title = data.get("title")
@@ -266,7 +266,7 @@ def _tab_from_dict(data: object) -> TabState | None:
         id=tab_id,
         kind=kind,
         path=path if kind == KIND_FILE else None,
-        title=title if isinstance(title, str) else "",
+        title=paths.displayable(title) if isinstance(title, str) else "",
         cursor_offset=max(_as_int(data.get("cursor_offset"), 0), 0),
         scroll_offset=_as_float(data.get("scroll_offset"), 0.0),
         has_draft=_as_bool(data.get("has_draft")),
