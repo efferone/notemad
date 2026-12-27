@@ -11,6 +11,14 @@
   <color name="selection"   value="#D5DCF2"/>
   <color name="accent"      value="#4C63B6"/>
 
+  <color name="comment"     value="#6A7280"/>
+  <color name="keyword"     value="#3F55A8"/>
+  <color name="string"      value="#1F6F66"/>
+  <color name="number"      value="#6B46B0"/>
+  <color name="function"    value="#1F6A8C"/>
+  <color name="type"        value="#44587A"/>
+  <color name="meta"        value="#8A3F94"/>
+
   <style name="text"                foreground="text" background="ground"/>
   <style name="selection"           foreground="text" background="selection"/>
   <style name="selection-unfocused" foreground="text" background="line"/>
@@ -24,4 +32,30 @@
   <style name="bracket-match"       foreground="accent" background="selection" bold="true"/>
   <style name="bracket-mismatch"    foreground="ground" background="#A85A00" bold="true"/>
   <style name="search-match"        foreground="ground" background="accent"/>
+
+  <style name="def:comment"              foreground="comment" italic="true"/>
+  <style name="def:statement"            foreground="keyword"/>
+  <style name="def:string"               foreground="string"/>
+  <style name="def:constant"             foreground="number"/>
+  <style name="def:special-char"         foreground="number"/>
+  <style name="def:identifier"           foreground="function"/>
+  <style name="def:type"                 foreground="type"/>
+  <style name="def:preprocessor"         foreground="meta"/>
+  <style name="def:error"                underline="error"/>
+  <style name="def:note"                 foreground="number" bold="true"/>
+
+  <style name="def:heading"              foreground="keyword" bold="true"/>
+  <style name="def:emphasis"             italic="true"/>
+  <style name="def:strong-emphasis"      bold="true"/>
+  <style name="def:inline-code"          foreground="string"/>
+  <style name="def:preformatted-section" foreground="string"/>
+  <style name="def:list-marker"          foreground="keyword"/>
+  <style name="def:thematic-break"       foreground="comment"/>
+  <style name="def:link-text"            foreground="function"/>
+  <style name="def:link-destination"     foreground="comment" underline="low"/>
+  <style name="def:net-address"          foreground="comment" underline="low"/>
+
+  <style name="diff:added-line"          foreground="string"/>
+  <style name="diff:removed-line"        foreground="meta"/>
+  <style name="diff:location"            foreground="keyword"/>
 </style-scheme>
