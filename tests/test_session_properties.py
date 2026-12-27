@@ -8,6 +8,7 @@ whatever it was fed, and that a second pass changes nothing further.
 """
 
 import json
+import math
 import tempfile
 from pathlib import Path
 
@@ -31,7 +32,9 @@ junk = (
     | st.dictionaries(st.text(max_size=5), st.integers(), max_size=3)
 )
 
-ids = st.uuids().map(str)
+# A few short names beside the real thing, so that tabs clash with each other and
+# the active tab is sometimes one that exists.
+ids = st.sampled_from(["a", "b", "c", "d"]) | st.uuids().map(str)
 
 # Ids that must never survive: path separators, traversal, nulls.
 unsafe_ids = st.sampled_from(
@@ -47,26 +50,40 @@ unsafe_ids = st.sampled_from(
     ]
 )
 
+# Python's json reads and writes NaN and Infinity, and floats() alone hardly ever
+# comes up with them.
+numbers = st.floats() | st.sampled_from([math.nan, math.inf, -math.inf])
+paths = st.sampled_from(["/tmp/notes.txt", "/etc/hosts"])
+panes = st.integers(min_value=0, max_value=session.PANE_COUNT - 1)
 languages = st.sampled_from(["python3", "c-sharp", "plain", "\ud800", "a\x00b", ""])
+
+
+def mostly(good, bad):
+    """Good seven times in eight.
+
+    An entry is only kept if several fields are good at once. With an even
+    chance of junk in each, hardly any tab reaches the code being tested.
+    """
+    return st.integers(min_value=0, max_value=7).flatmap(
+        lambda roll: bad if roll == 0 else good
+    )
 
 
 @st.composite
 def tab_dicts(draw):
     """A tab entry: mostly plausible, occasionally junk in any given field."""
     return {
-        "id": draw(ids | unsafe_ids | junk),
-        "kind": draw(st.sampled_from([session.KIND_SCRATCH, session.KIND_FILE]) | junk),
-        "path": draw(st.none() | st.text(max_size=30) | junk),
+        "id": draw(mostly(ids, unsafe_ids | junk)),
+        "kind": draw(mostly(st.sampled_from(session.VALID_KINDS), junk)),
+        "path": draw(mostly(paths, st.text(max_size=30) | junk)),
         "title": draw(st.text(max_size=30) | junk),
         "cursor_offset": draw(st.integers(min_value=-1000, max_value=10000) | junk),
-        "scroll_offset": draw(
-            st.floats(allow_nan=True, allow_infinity=True, width=32) | junk
-        ),
+        "scroll_offset": draw(mostly(numbers, junk)),
         "has_draft": draw(st.booleans() | junk),
-        "external_mtime": draw(st.floats(allow_nan=True, allow_infinity=True) | junk),
-        "pane": draw(st.integers(min_value=-5, max_value=5) | junk),
-        "last_viewed": draw(st.floats(allow_nan=True, allow_infinity=True) | junk),
-        "language": draw(languages | junk),
+        "external_mtime": draw(mostly(numbers, junk)),
+        "pane": draw(mostly(panes, st.integers(min_value=-5, max_value=5) | junk)),
+        "last_viewed": draw(mostly(numbers, junk)),
+        "language": draw(mostly(languages, junk)),
     }
 
 
@@ -80,8 +97,8 @@ def session_dicts(draw):
     """
     return {
         "version": session.SCHEMA_VERSION,
-        "active_tab": draw(st.none() | ids | junk),
-        "active_tabs": draw(st.lists(st.none() | ids | junk, max_size=4) | junk),
+        "active_tab": draw(mostly(ids, junk)),
+        "active_tabs": draw(mostly(st.lists(mostly(ids, junk), max_size=4), junk)),
         "window": draw(
             st.fixed_dictionaries(
                 {
@@ -93,15 +110,17 @@ def session_dicts(draw):
             | junk
         ),
         "split": draw(
-            st.fixed_dictionaries(
-                {
-                    "enabled": st.booleans() | junk,
-                    "position": st.floats(allow_nan=True, allow_infinity=True) | junk,
-                }
+            mostly(
+                st.fixed_dictionaries(
+                    {
+                        "enabled": mostly(st.booleans(), junk),
+                        "position": numbers | junk,
+                    }
+                ),
+                junk,
             )
-            | junk
         ),
-        "tabs": draw(st.lists(tab_dicts(), max_size=6) | junk),
+        "tabs": draw(mostly(st.lists(tab_dicts(), max_size=6), junk)),
     }
 
 
@@ -123,9 +142,8 @@ def assert_invariants(state: session.SessionState) -> None:
         assert 0 <= tab.pane < session.PANE_COUNT
         assert isinstance(tab.title, str)
         assert isinstance(tab.cursor_offset, int) and tab.cursor_offset >= 0
-        assert isinstance(tab.scroll_offset, float)
-        assert tab.scroll_offset == tab.scroll_offset  # not NaN
-        assert tab.last_viewed >= 0.0
+        assert math.isfinite(tab.scroll_offset)
+        assert math.isfinite(tab.last_viewed) and tab.last_viewed >= 0.0
         if tab.language is not None:
             assert tab.language and tab.language.isascii()
             assert tab.language.isprintable()
@@ -134,7 +152,7 @@ def assert_invariants(state: session.SessionState) -> None:
         else:
             assert tab.path is None, "a scratch note must not carry a path"
         if tab.external_mtime is not None:
-            assert tab.external_mtime == tab.external_mtime
+            assert math.isfinite(tab.external_mtime)
 
     window = state.window
     assert session.MIN_WIDTH <= window.width <= session.MAX_WIDTH
@@ -147,6 +165,8 @@ def assert_invariants(state: session.SessionState) -> None:
         assert any(tab.pane == 1 for tab in state.tabs), (
             "a split with an empty second pane leaves half the window unusable"
         )
+    else:
+        assert all(tab.pane == 0 for tab in state.tabs), "a tab nobody can see"
 
     if state.tabs:
         assert state.active_tab in ids_present
