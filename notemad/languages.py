@@ -1,5 +1,6 @@
 """Working out what language a note is written in."""
 
+from dataclasses import dataclass
 from pathlib import PurePath
 
 import gi
@@ -11,6 +12,10 @@ from gi.repository import Gio, GtkSource
 # Stored when highlighting has been turned off by hand. Storing nothing means
 # the language is still being guessed.
 PLAIN = "plain"
+PLAIN_NAME = "Plain Text"
+
+# GtkSourceView calls this one "sh", which nobody writing Bash would look for.
+NAMES = {"sh": "Shell"}
 
 # Files with a well known name that neither GtkSourceView nor the mime database
 # can place.
@@ -29,6 +34,48 @@ def get(language_id: str | None) -> GtkSource.Language | None:
     if language_id is None:
         return None
     return GtkSource.LanguageManager.get_default().get_language(language_id)
+
+
+def name_of(language: GtkSource.Language | None) -> str:
+    if language is None:
+        return PLAIN_NAME
+    return NAMES.get(language.get_id(), language.get_name())
+
+
+@dataclass(frozen=True)
+class Choice:
+    """One line in the list of languages to pick from."""
+
+    id: str | None
+    name: str
+    keywords: str = ""
+
+    def rank(self, query: str) -> int | None:
+        """How well this answers a search, best first, or None if it does not."""
+        name = self.name.lower()
+        if name == query:
+            return 0
+        if name.startswith(query):
+            return 1
+        if query in name:
+            return 2
+        return 3 if query in self.keywords else None
+
+
+def choices() -> list[Choice]:
+    """Automatic, then plain text, then every language there is, by name."""
+    manager = GtkSource.LanguageManager.get_default()
+    found = []
+    for language_id in manager.get_language_ids():
+        language = manager.get_language(language_id)
+        if language.get_hidden():
+            continue
+        # The file endings, so that "yml" and "bash" find something.
+        keywords = " ".join([language_id, *(language.get_globs() or [])]).lower()
+        found.append(Choice(language_id, name_of(language), keywords))
+
+    found.sort(key=lambda choice: choice.name.lower())
+    return [Choice(None, "Automatic"), Choice(PLAIN, PLAIN_NAME), *found]
 
 
 def guess(filename: str, opening: str) -> GtkSource.Language | None:

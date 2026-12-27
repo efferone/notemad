@@ -66,3 +66,39 @@ def test_a_session_already_holding_such_a_name_opens(xdg_home, tmp_path):
     window.restore(session.load())
 
     assert titles_in(window) == ["caf\ufffd.txt", "\ufffd"]
+
+
+def pick(window, query):
+    """Open the list, type something and press Enter."""
+    chooser = window.status_bar.language_button.get_popover()
+    chooser.emit("show")
+    chooser.search.set_text(query)
+    chooser.search.emit("activate")
+
+
+def test_a_language_picked_from_the_list_is_there_after_a_restart(xdg_home):
+    Adw.init()
+    window = NotemadWindow()
+    tab = window.new_scratch_tab()
+    label = window.status_bar.language_button.get_label
+    assert label() == "Plain Text"
+
+    tab.buffer.set_text("#!/bin/bash\n")
+    tab.flush()
+    assert label() == "Shell"
+
+    # Agreeing with the guess is still a choice, and has to be written down.
+    for query, stored in (("bash", "sh"), ("plain", "plain"), ("yaml", "yaml")):
+        pick(window, query)
+        assert session.load().tabs[0].language == stored
+
+    reopened = NotemadWindow()
+    reopened.restore(session.load())
+    assert reopened.status_bar.language_button.get_label() == "YAML"
+
+    pick(reopened, "automatic")
+    assert reopened.status_bar.language_button.get_label() == "Shell"
+    assert session.load().tabs[0].language is None
+
+    pick(reopened, "klingon")
+    assert session.load().tabs[0].language is None

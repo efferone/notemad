@@ -44,3 +44,27 @@ def test_ordinary_notes_are_left_plain():
 def test_a_name_gtk_cannot_take_is_no_guess_rather_than_an_error():
     assert guess("\udcff.py") is None
     assert guess("nul\0.py") is None
+
+
+def best_match(query):
+    ranked = [(choice.rank(query), choice.name) for choice in languages.choices()]
+    return min(pair for pair in ranked if pair[0] is not None)[1]
+
+
+def test_the_list_offers_every_language_and_finds_the_one_meant():
+    names = [choice.name for choice in languages.choices()]
+    assert names[:2] == ["Automatic", "Plain Text"]
+    assert names[2:] == sorted(names[2:], key=str.lower)
+    assert len(names) == len(set(names))
+
+    # Typed as an exact name, the start of one, a file ending and an alias.
+    for query, expected in (
+        ("c", "C"),
+        ("py", "Python"),
+        ("yml", "YAML"),
+        ("bash", "Shell"),
+        ("plain", "Plain Text"),
+    ):
+        assert best_match(query) == expected, query
+
+    assert all(choice.rank("klingon") is None for choice in languages.choices())

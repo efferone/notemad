@@ -86,6 +86,7 @@ def _main_menu() -> Gio.Menu:
     view_section = Gio.Menu()
     view_section.append("Split View", "app.split")
     view_section.append("Move to Other Pane", "app.move-to-pane")
+    view_section.append("Language", "app.language")
 
     app_section = Gio.Menu()
     app_section.append("Preferences", "app.preferences")
@@ -234,7 +235,12 @@ class NotemadWindow(Adw.ApplicationWindow):
         self.paned.connect("notify::position", self._on_divider_moved)
         self.panes[1].widget.set_visible(False)
 
-        self.status_bar = StatusBar(on_archive_clicked=self.open_archive_dialog)
+        self.status_bar = StatusBar(
+            on_archive_clicked=self.open_archive_dialog,
+            chosen_language=self._chosen_language,
+            on_language_chosen=self._on_language_chosen,
+            on_chooser_closed=self.focus_active_view,
+        )
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         content.append(header)
@@ -330,7 +336,29 @@ class NotemadWindow(Adw.ApplicationWindow):
             return
 
         cursor = tab.buffer.get_iter_at_mark(tab.buffer.get_insert())
-        self.status_bar.update(cursor.get_line() + 1, cursor.get_line_offset() + 1)
+        self.status_bar.update(
+            cursor.get_line() + 1,
+            cursor.get_line_offset() + 1,
+            tab.buffer.get_language(),
+            tab.chosen_language,
+        )
+
+    def choose_language(self) -> None:
+        self.status_bar.choose_language()
+
+    def _chosen_language(self) -> str | None:
+        tab = self.active_tab()
+        return tab.chosen_language if tab is not None else None
+
+    def _on_language_chosen(self, language_id: str | None) -> None:
+        tab = self.active_tab()
+        if tab is None:
+            return
+        tab.choose_language(language_id)
+        # Choosing what had been guessed changes nothing on the buffer, so
+        # nothing else would write this down.
+        self.update_status()
+        self.save_session()
 
     def is_split(self) -> bool:
         return self.panes[1].widget.get_visible()
@@ -911,6 +939,7 @@ class NotemadWindow(Adw.ApplicationWindow):
             "value-changed", self._on_tab_state_changed
         )
         tab.buffer.connect("changed", self._on_buffer_changed, page)
+        tab.buffer.connect("notify::language", lambda *_: self.update_status())
         tab.on_save_failed = self._on_save_failed
 
         if select:

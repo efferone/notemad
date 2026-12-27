@@ -93,9 +93,10 @@ toast {
   color: @theme_accent_text;
 }
 
-/* What the archive is taking up. Quiet while it is a normal size, since it is
-   only there to be glanced at. */
-.statusbar button.archive-usage {
+/* What the archive is taking up, and the language. Quiet while the archive is a
+   normal size, since both are only there to be glanced at. */
+.statusbar button.archive-usage,
+.statusbar menubutton > button {
   color: alpha(@theme_fg, 0.55);
 }
 

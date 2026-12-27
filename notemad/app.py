@@ -78,6 +78,7 @@ class NotemadApplication(Adw.Application):
         self._add_action("find", self._on_find, ["<Control>f"])
         self._add_action("replace", self._on_replace, ["<Control>h"])
         self._add_action("search-notes", self._on_search_notes, ["<Control><Shift>f"])
+        self._add_action("language", self._on_language)
         self._add_action("next-tab", self._on_next_tab, ["<Control>Tab"])
         self._add_action("previous-tab", self._on_previous_tab, ["<Control><Shift>Tab"])
         self._add_action("preferences", self._on_preferences, ["<Control>comma"])
@@ -286,6 +287,10 @@ class NotemadApplication(Adw.Application):
     def _on_close_tab(self, action: Gio.SimpleAction, parameter) -> None:
         if self.window is not None:
             self.window.close_active_tab()
+
+    def _on_language(self, action: Gio.SimpleAction, parameter) -> None:
+        if self.window is not None:
+            self.window.choose_language()
 
     def _on_next_tab(self, action: Gio.SimpleAction, parameter) -> None:
         if self.window is not None:
