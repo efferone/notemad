@@ -108,6 +108,7 @@ def load(path: Path | None = None) -> SessionState:
         return SessionState()
     except (OSError, UnicodeDecodeError) as exc:
         logger.warning("could not read session file: %s", exc)
+        _backup(source)
         return SessionState()
 
     if not raw.strip():

@@ -96,11 +96,14 @@ def test_missing_version_is_rejected(tmp_path):
     assert session.load(path) == SessionState()
 
 
-def test_undecodable_file_gives_an_empty_session(tmp_path):
+def test_undecodable_file_is_backed_up(tmp_path):
     path = tmp_path / "session.json"
     path.write_bytes(b"\xff\xfe not utf-8")
 
     assert session.load(path) == SessionState()
+    # The next save goes to the same path and would be the end of it.
+    assert backups_in(tmp_path)[0].read_bytes() == b"\xff\xfe not utf-8"
+    assert not path.exists()
 
 
 def test_tabs_that_are_not_a_list_are_ignored(tmp_path):
