@@ -68,7 +68,32 @@ def write_file(path: Path | str, text: str) -> None:
     The only caller of this is an explicit save. Nothing else in Notemad is
     allowed to put bytes at a path the user chose.
     """
-    atomic_write_text(Path(path), text)
+    path = Path(path)
+    ending = _line_ending(path)
+    if ending != "\n":
+        # Text pasted into the buffer can bring endings of its own.
+        text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", ending)
+    atomic_write_text(path, text)
+
+
+def _line_ending(path: Path) -> str:
+    """The commonest line ending in a file, or a newline if it has none.
+
+    Reading a file turns every ending into a newline, so what it had can only be
+    found by looking at it again.
+    """
+    try:
+        data = path.read_bytes() if path.is_file() else b""
+    except OSError:
+        return "\n"
+
+    crlf = data.count(b"\r\n")
+    counts = {
+        "\n": data.count(b"\n") - crlf,
+        "\r\n": crlf,
+        "\r": data.count(b"\r") - crlf,
+    }
+    return max(counts, key=counts.get)
 
 
 def file_size(path: Path | str) -> int | None:

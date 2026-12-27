@@ -60,6 +60,39 @@ def test_a_file_the_user_opened_round_trips(xdg_home, tmp_path):
     assert notes.read_file(tmp_path / "never-existed.txt") is None
 
 
+@pytest.mark.parametrize(
+    "stored",
+    [b"one\ntwo\n", b"one\r\ntwo\r\n", b"one\rtwo\r", b"no ending", b""],
+)
+def test_saving_a_file_keeps_its_line_endings(tmp_path, stored):
+    external = tmp_path / "notes.txt"
+    external.write_bytes(stored)
+
+    text = notes.read_file(external)
+    assert "\r" not in text
+
+    notes.write_file(external, text)
+    assert external.read_bytes() == stored
+
+
+def test_mixed_line_endings_become_the_commonest(tmp_path):
+    external = tmp_path / "notes.txt"
+    external.write_bytes(b"one\r\ntwo\r\nthree\n")
+
+    notes.write_file(external, notes.read_file(external))
+
+    assert external.read_bytes() == b"one\r\ntwo\r\nthree\r\n"
+
+
+def test_text_pasted_with_its_own_line_endings_is_not_doubled_up(tmp_path):
+    external = tmp_path / "notes.txt"
+    external.write_bytes(b"one\r\n")
+
+    notes.write_file(external, "one\npasted\r\n")
+
+    assert external.read_bytes() == b"one\r\npasted\r\n"
+
+
 @pytest.fixture
 def unreadable(request, xdg_home, tmp_path):
     """Something at a path that is not text Notemad can put in a buffer."""
