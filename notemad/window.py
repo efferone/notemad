@@ -1046,6 +1046,7 @@ class NotemadWindow(Adw.ApplicationWindow):
             return
 
         tab.title = title
+        tab.refresh_language()
         self._label(page, tab)
         self.save_session()
 

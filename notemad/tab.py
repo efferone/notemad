@@ -13,7 +13,7 @@ gi.require_version("GtkSource", "5")
 
 from gi.repository import Adw, GLib, Gtk, GtkSource
 
-from . import theme
+from . import languages, theme
 from .storage import archive, notes
 from .storage.session import KIND_FILE, KIND_SCRATCH, TabState
 
@@ -56,11 +56,15 @@ class Tab:
         kind: str = KIND_SCRATCH,
         path: str | None = None,
         title: str = "",
+        chosen_language: str | None = None,
     ) -> None:
         self.id = tab_id
         self.kind = kind
         self.path = path
         self.title = title
+        # The id of a language picked by hand, or None while it is guessed. The
+        # one in force either way is the buffer's.
+        self.chosen_language = chosen_language
         # Set by the window. A note that cannot be written out is the one thing
         # the user has to be told about, since carrying on typing into it is
         # the worst thing they could do.
@@ -140,6 +144,7 @@ class Tab:
             kind=state.kind,
             path=state.path,
             title=state.title,
+            chosen_language=state.language,
         )
         tab.has_draft = state.has_draft
         tab.external_mtime = state.external_mtime
@@ -162,6 +167,7 @@ class Tab:
             has_draft=self.has_draft,
             external_mtime=self.external_mtime,
             last_viewed=self.last_viewed,
+            language=self.chosen_language,
         )
 
     @property
@@ -184,6 +190,25 @@ class Tab:
         # Said up front rather than after the first keystroke, so the terms are
         # clear before anything has been typed.
         self._show_save_notice(autosave_delay(self.buffer.get_char_count()))
+        self.refresh_language()
+
+    def choose_language(self, language_id: str | None) -> None:
+        """Use a language picked by hand, or go back to guessing with None."""
+        self.chosen_language = language_id
+        self.refresh_language()
+
+    def refresh_language(self) -> None:
+        """Highlight the buffer in the language chosen, or in the best guess."""
+        if self.chosen_language == languages.PLAIN:
+            self.buffer.set_language(None)
+            return
+
+        # A choice this GtkSourceView has never heard of is kept but not used.
+        language = languages.get(self.chosen_language)
+        if language is None:
+            name = Path(self.path).name if self.path else self.title
+            language = languages.guess(name, languages.opening_of(self.buffer))
+        self.buffer.set_language(language)
 
     def set_style_scheme(self, scheme: GtkSource.StyleScheme | None) -> None:
         self.buffer.set_style_scheme(scheme)
@@ -222,6 +247,8 @@ class Tab:
             # what it would be recognised by in the recovery list.
             archive.archive_note(self.id, previous_title)
 
+        self.refresh_language()
+
     def has_changed_on_disk(self) -> bool:
         """Whether the file has been written by something other than Notemad."""
         if self.kind != KIND_FILE or self.path is None:
@@ -254,6 +281,7 @@ class Tab:
             return
 
         self._unsaved = False
+        self.refresh_language()
 
     def cursor_offset(self) -> int:
         cursor = self.buffer.get_iter_at_mark(self.buffer.get_insert())

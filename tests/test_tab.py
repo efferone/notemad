@@ -1,3 +1,4 @@
+from notemad import languages
 from notemad.storage import notes
 from notemad.storage.session import TabState
 from notemad.tab import (
@@ -54,3 +55,53 @@ def test_restoring_a_tab_is_not_looking_at_it(xdg_home):
 
     tab.viewed()
     assert tab.last_viewed > 1_600_000_000.0
+
+
+def language_of(tab):
+    language = tab.buffer.get_language()
+    return language.get_id() if language is not None else None
+
+
+def test_the_language_follows_the_text_the_title_and_the_file(xdg_home, tmp_path):
+    tab = Tab.new_scratch("Note 1")
+    assert language_of(tab) is None
+
+    tab.buffer.set_text("#!/bin/bash\necho hello\n")
+    tab.flush()
+    assert language_of(tab) == "sh"
+
+    tab.title = "todo.md"
+    tab.refresh_language()
+    assert language_of(tab) == "markdown"
+
+    tab.save_to(tmp_path / "report.py")
+    assert language_of(tab) == "python3"
+    # Guessed again on every launch, so there is nothing to remember.
+    assert tab.state().language is None
+
+
+def test_a_chosen_language_outlasts_every_guess(xdg_home, tmp_path):
+    path = tmp_path / "report.py"
+    tab = Tab.new_file(path, "print('hello')\n")
+
+    for choice, applied in (("yaml", "yaml"), (languages.PLAIN, None)):
+        tab.choose_language(choice)
+        tab.buffer.set_text("#!/bin/bash\n")
+        tab.flush()
+        tab.save_to(path)
+        restored = Tab.from_state(tab.state())
+        restored.text = tab.text
+
+        assert language_of(tab) == language_of(restored) == applied
+        assert restored.chosen_language == choice
+
+    tab.choose_language(None)
+    assert language_of(tab) == "python3"
+
+
+def test_a_language_from_another_machine_is_kept_but_not_used(xdg_home):
+    tab = Tab.from_state(TabState(id="abc", title="report.py", language="klingon"))
+    tab.text = "print('hello')\n"
+
+    assert language_of(tab) == "python3"
+    assert tab.state().language == "klingon"
